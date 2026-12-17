@@ -235,3 +235,75 @@ def gen_square_targets(side_length, pixel_spacing, rot_angle, offset):
     targets[1,:] = y_targets
     target_amps = np.ones(np.prod(side_length))
     return targets, target_amps
+def generate_plaquette_targets_onerow(num_rows, num_columns, spacing, spacing_between_hor, spacing_between_vert, offset, rot_angle):
+    x_coords = []
+    y_coords = []
+    for i in range(0,num_rows):
+        for j in range(0,num_columns):
+            #Add a full row of pairs
+            x_coords.append(spacing_between_hor*j+spacing)
+            x_coords.append(spacing_between_hor*j-spacing)
+            y_coords.append(spacing_between_vert*i+spacing)
+            y_coords.append(spacing_between_vert*i+spacing)
+    x_coords = np.array(x_coords)
+    y_coords = np.array(y_coords)
+    if rot_angle != 0:
+        rot_x_targets = x_coords * np.cos(rot_angle) - y_coords * np.sin(rot_angle)
+        rot_y_targets = x_coords * np.sin(rot_angle) + y_coords * np.cos(rot_angle)
+    else:
+        rot_x_targets = x_coords
+        rot_y_targets = y_coords
+    rot_x_targets = rot_x_targets + offset[0]
+    rot_y_targets = rot_y_targets + offset[1]
+    targets = np.array([rot_x_targets,rot_y_targets])
+    target_amps = np.ones([1,2*num_rows*num_columns])
+    return [targets, target_amps]
+#3/17 far spaced Na for surface plaquette 
+
+
+def generate_plaquette_targets(num_rows, num_columns, spacing, spacing_between_hor, spacing_between_vert, offset, rot_angle):
+    x_coords = []
+    y_coords = []
+    for i in range(0,num_rows):
+        for j in range(0,num_columns):
+            #Add a full row of pairs
+            x_coords.append(spacing_between_hor*j+spacing)
+            x_coords.append(spacing_between_hor*j+spacing)
+            x_coords.append(spacing_between_hor*j-spacing)
+            x_coords.append(spacing_between_hor*j-spacing)
+            y_coords.append(spacing_between_vert*i+spacing)
+            y_coords.append(spacing_between_vert*i-spacing)
+            y_coords.append(spacing_between_vert*i+spacing)
+            y_coords.append(spacing_between_vert*i-spacing)
+    x_coords = np.array(x_coords)
+    y_coords = np.array(y_coords)
+    if rot_angle != 0:
+        rot_x_targets = x_coords * np.cos(rot_angle) - y_coords * np.sin(rot_angle)
+        rot_y_targets = x_coords * np.sin(rot_angle) + y_coords * np.cos(rot_angle)
+    else:
+        rot_x_targets = x_coords
+        rot_y_targets = y_coords
+    rot_x_targets = rot_x_targets + offset[0]
+    rot_y_targets = rot_y_targets + offset[1]
+    targets = np.array([rot_x_targets,rot_y_targets])
+    target_amps = np.ones([1,4*num_rows*num_columns])
+    return [targets, target_amps]
+A_matrix = np.array([[-1.3516308 ,  0.88421147],
+       [ 0.8735573 ,  1.35376453]])
+b_vec = np.array([[1258.8281393 ],
+       [ 280.46428624]])
+def andor_to_k_new(x):
+    A = A_matrix
+    b = b_vec
+    targets = np.matmul(A,x)+b
+    return targets
+
+def andor_to_img(targets, center):
+    x_array = targets
+    ntargets = x_array.shape[1]
+    firstcoord_center = center[0]
+    secondcoord_center = center[1]
+    #subtract off center and reflect second coord, then round and cast to int
+    x_array_cam = np.round((x_array - np.array([np.ones((ntargets))*firstcoord_center,np.ones((ntargets))*secondcoord_center]))*np.array([[1],[-1]])).astype(int)
+    x_array_cam[[0, 1]] = x_array_cam[[1, 0]]
+    return x_array_cam
